@@ -4,9 +4,9 @@
  */
 
 import { useEffect, useState } from 'react'
-import { store, subscribe } from './store.ts'
+import { store, subscribe } from '../store.ts'
 import { Sidebar } from './layout/Sidebar.tsx'
-import { ChatArea } from './chat/ChatArea.tsx'
+import { ChatArea } from '../chat/ChatArea.tsx'
 import { SettingsModal } from './layout/SettingsModal.tsx'
 
 export function AppShell() {

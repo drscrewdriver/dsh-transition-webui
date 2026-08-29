@@ -8,7 +8,7 @@
  */
 
 import { useMemo, useState } from 'react'
-import type { Message, ToolCall } from '../../store.ts'
+import type { Message, ToolCall } from '../store.ts'
 import { MarkdownRenderer } from './MarkdownRenderer.tsx'
 
 interface MessageItemProps {

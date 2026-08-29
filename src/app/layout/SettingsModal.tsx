@@ -8,7 +8,7 @@
  */
 
 import { useEffect } from 'react'
-import { Button } from '../components/Button.tsx'
+import { Button } from '../../components/Button.tsx'
 import { store, type Settings } from '../../store.ts'
 
 interface SettingsModalProps {

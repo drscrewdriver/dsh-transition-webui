@@ -1,5 +1,5 @@
 /**
- * Sidebar — full DSH-style sidebar with:
+ * Sidebar - full DSH-style sidebar with:
  * - Logo/brand as new-session shortcut
  * - New session button with label
  * - Searchable session list
@@ -8,13 +8,12 @@
  */
 
 import { useState, useRef, useMemo, useEffect } from 'react'
-import { Button } from '../components/Button.tsx'
+import { Button } from '../../components/Button.tsx'
 import {
   IconMenu, IconPlus, IconSettings, IconTrash, IconChat, IconSearch,
-} from '../components/Icons.tsx'
-import { store, subscribe, type Session } from '../store.ts'
+} from '../../components/Icons.tsx'
+import { store, subscribe, type Session } from '../../store.ts'
 
-/* ── Constants ── */
 const COLLAPSE_ANIM_MS = 150
 const SCROLLBAR_LINGER_MS = 2000
 
@@ -32,7 +31,6 @@ export function Sidebar({ onOpenSettings }: SidebarProps) {
   const everWide = useRef(!collapsed)
   const lingerTimer = useRef<number | undefined>(undefined)
 
-  /* Subscribe to store changes */
   useEffect(() => {
     const unsub = subscribe(() => {
       setSessions(store.sessions)
@@ -43,7 +41,6 @@ export function Sidebar({ onOpenSettings }: SidebarProps) {
     return unsub
   }, [])
 
-  /* Collapse animation */
   useEffect(() => {
     if (!collapsed) { setCollapsed(false); setSettled(false); return }
     everWide.current = true
@@ -53,37 +50,21 @@ export function Sidebar({ onOpenSettings }: SidebarProps) {
 
   const wide = !collapsed || !settled
 
-  /* Search filter */
   const filteredSessions = useMemo(() => {
     if (!searchQuery) return sessions
     const q = searchQuery.toLowerCase()
     return sessions.filter(s => s.title.toLowerCase().includes(q))
   }, [sessions, searchQuery])
 
-  function handleNewSession() {
-    store.createSession()
-  }
-
-  function handleSelectSession(id: string) {
-    store.selectSession(id)
-  }
-
+  function handleNewSession() { store.createSession() }
+  function handleSelectSession(id: string) { store.selectSession(id) }
   function handleDeleteSession(id: string) {
-    if (confirm('确定删除此对话？')) {
-      store.deleteSession(id)
-    }
+    if (confirm('确定删除此对话？')) { store.deleteSession(id) }
   }
+  function handleToggleSidebar() { store.toggleSidebar() }
 
-  function handleToggleSidebar() {
-    store.toggleSidebar()
-  }
-
-  /* Scrollbar pointer tracking */
   const columnRef = useRef<HTMLDivElement>(null)
-  const cancelLinger = () => {
-    clearTimeout(lingerTimer.current)
-    lingerTimer.current = undefined
-  }
+  const cancelLinger = () => { clearTimeout(lingerTimer.current); lingerTimer.current = undefined }
   const armLinger = () => {
     if (lingerTimer.current !== undefined) return
     lingerTimer.current = window.setTimeout(() => {
@@ -105,37 +86,21 @@ export function Sidebar({ onOpenSettings }: SidebarProps) {
     return () => { document.removeEventListener('pointermove', onMove); cancelLinger() }
   }, [pointerInside])
 
-  /* ── Rail mode (collapsed) ── */
   if (!wide) {
     return (
       <div className="dsh-sidebar dsh-sidebar-collapsed" ref={columnRef}>
         <div className="dsh-sidebar-rail-content">
-          {/* Toggle button with fish logo */}
-          <button
-            className="dsh-sidebar-rail-toggle"
-            title={collapsed ? '展开侧栏' : '收起侧栏'}
-            onClick={handleToggleSidebar}
-          >
+          <button className="dsh-sidebar-rail-toggle" title="展开侧栏" onClick={handleToggleSidebar}>
             <svg className="dsh-sidebar-rail-icon" viewBox="0 0 24 24" fill="none">
               <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
             </svg>
           </button>
           <div className="dsh-sidebar-divider" />
-          {/* New session */}
-          <button
-            className="dsh-sidebar-rail-btn"
-            title="新对话"
-            onClick={handleNewSession}
-          >
+          <button className="dsh-sidebar-rail-btn" title="新对话" onClick={handleNewSession}>
             <IconPlus size={18} />
           </button>
           <div className="dsh-sidebar-divider" />
-          {/* Settings */}
-          <button
-            className="dsh-sidebar-rail-btn"
-            title="设置"
-            onClick={onOpenSettings}
-          >
+          <button className="dsh-sidebar-rail-btn" title="设置" onClick={onOpenSettings}>
             <IconSettings size={18} />
           </button>
         </div>
@@ -143,7 +108,6 @@ export function Sidebar({ onOpenSettings }: SidebarProps) {
     )
   }
 
-  /* ── Expanded mode ── */
   return (
     <div
       className={`dsh-sidebar${!pointerInside ? ' dsh-sidebar-quiet' : ''}`}
@@ -151,9 +115,7 @@ export function Sidebar({ onOpenSettings }: SidebarProps) {
       onPointerEnter={() => { cancelLinger(); setPointerInside(true) }}
       onPointerLeave={() => armLinger()}
     >
-      {/* ── Top row: logo + toggle ── */}
       <div className="dsh-sidebar-header">
-        {/* Brand = new session shortcut */}
         <button className="dsh-sidebar-brand" onClick={handleNewSession} title="新对话">
           <span className="dsh-sidebar-brand-text">dsh-shell</span>
         </button>
@@ -164,7 +126,6 @@ export function Sidebar({ onOpenSettings }: SidebarProps) {
         </div>
       </div>
 
-      {/* ── Search ── */}
       <div className="dsh-sidebar-search">
         <IconSearch size={14} />
         <input
@@ -186,7 +147,6 @@ export function Sidebar({ onOpenSettings }: SidebarProps) {
 
       <div className="dsh-sidebar-divider" />
 
-      {/* ── Session list ── */}
       <div className="dsh-sidebar-section">
         <div className="dsh-sidebar-section-title">对话历史</div>
         <div className="dsh-sidebar-sessions">
@@ -200,9 +160,7 @@ export function Sidebar({ onOpenSettings }: SidebarProps) {
               <span className="dsh-sidebar-session-title" title={session.title}>
                 {session.title}
               </span>
-              <span className="dsh-sidebar-session-time">
-                {formatTime(session.updatedAt)}
-              </span>
+              <span className="dsh-sidebar-session-time">{formatTime(session.updatedAt)}</span>
               <button
                 className="dsh-sidebar-session-delete"
                 title="删除"
@@ -220,7 +178,6 @@ export function Sidebar({ onOpenSettings }: SidebarProps) {
         </div>
       </div>
 
-      {/* ── Footer ── */}
       <div className="dsh-sidebar-foot">
         <Button variant="ghost" size="sm" onClick={onOpenSettings} icon={<IconSettings size={14} />}>
           设置
