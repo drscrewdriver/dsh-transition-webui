@@ -36,6 +36,15 @@ portable-dsh-shell/
 └── dist/                 # 构建产物 (gitignored)
 ```
 
+### 核心解耦点
+
+| DSH 原版依赖 | Portable Shell 方案 |
+|---|---|
+| `workspace:^` monorepo 引用 | 标准 npm 依赖（react, react-dom） |
+| Cordis Loader 模块系统 | 简化 ES Module + `__DASH_PLUGINS__` 注册 |
+| `dsh web` CLI 注入 `__DSH_BOOT__` | 手动注入 `__DASH_BOOT__` 或 API 拉取 |
+| 50+ 包 workspace | 独立 npm 包，`dist/` 一键部署 |
+
 ## 快速开始
 
 ### 作为独立项目运行
@@ -47,8 +56,9 @@ cd portable-dsh-shell
 
 # 安装依赖并运行
 npm install
-npm run dev         # 开发服务器
-npm run build       # 生产构建
+npm run dev         # 开发服务器 (port 3080)
+npm run build       # 生产构建 → dist/
+npm run preview     # 预览构建产物
 ```
 
 ### 作为 npm 包引用
@@ -71,9 +81,8 @@ npm install your-org/dsh-shell
   <script>
     // 注入 boot manifest (替代 DSH 后端的 window.__DSH_BOOT__)
     window.__DASH_BOOT__ = {
-      version: "1.0.0",
-      apiEndpoint: "ws://localhost:3080",
-      plugins: []  // 按需扩展
+      rev: "1.0.0",
+      entries: []  // 按需扩展插件列表
     };
   </script>
 </body>
@@ -84,56 +93,107 @@ npm install your-org/dsh-shell
 
 ```bash
 git submodule add https://github.com/your-org/portable-dsh-shell
-# 然后在你的项目中引用其 dist/ 产物
+cd portable-dsh-shell && npm install && npm run build
+# 在你的项目中引用其 dist/ 产物
+```
+
+## Pull / 更新
+
+### 作为独立仓库（主仓库）
+
+```bash
+# 拉取最新代码
+git pull origin master
+
+# 或从 fork 拉取
+git pull <fork-remote> master
+```
+
+### 作为 submodule 集成
+
+```bash
+# 进入你的项目根目录
+cd your-project
+
+# 更新 submodule 到最新
+git submodule update --remote
+
+# 如果 submodule 指向 fork，先 fetch
+git fetch submodule-name
+git merge submodule-name/master
+
+# 然后提交合并
+git add portable-dsh-shell
+git commit -m "chore: update dsh-shell submodule"
+```
+
+### 作为 git subtree（替代 submodule）
+
+```bash
+# 添加 subtree
+git subtree add --prefix portable-dsh-shell https://github.com/your-org/portable-dsh-shell master --squash
+
+# 拉取更新
+git subtree pull --prefix portable-dsh-shell https://github.com/your-org/portable-dsh-shell master --squash
+
+# 推送更改回上游
+git subtree push --prefix portable-dsh-shell git@github.com:your-org/portable-dsh-shell.git master
+```
+
+### 作为 npm 包
+
+```bash
+npm update dsh-shell
+# 或锁定版本
+npm install dsh-shell@^1.0.0
 ```
 
 ## 从 DSH 原版迁移
 
-| DSH 原版 | Portable Shell |
-|----------|---------------|
-| `workspace:^` 依赖 | 标准 npm 依赖 |
-| Cordis Loader 模块系统 | 简化 ES Module 导入 |
-| `dsh web` CLI 注入 manifest | 手动/自动注入 `window.__DASH_BOOT__` |
-| 50+ 包 monorepo | 独立 npm 包 |
-| 需要 Node.js 后端 | 可独立运行 (静态文件) |
+### 最小迁移路径
 
-## 自定义
-
-### 添加新插件
-
-编辑 `src/boot.tsx` 中的插件注册逻辑：
-
-```typescript
-// src/boot.tsx
-import { registerPlugin } from './plugin-system'
-import MyCustomPlugin from './my-plugin'
-
-registerPlugin('my-custom', MyCustomPlugin)
+```
+DSH 原版                    →   Portable Shell
+─────────────────────────       ─────────────────────────
+apps/web/src/main.ts          →   src/main.tsx (简化为 5 行)
+apps/web/src/boot.tsx (238行) →   src/boot.tsx (100行，无 Cordis)
+packages/client/ui-primitives →   src/components/Button.tsx + Icons.tsx
+packages/client/ui-conversation → src/chat/ChatArea.tsx + MessageItem.tsx
+packages/client/ui-theme      →   src/styles/global.css (直接复制 token)
+packages/client/ui-layout     →   src/app/layout/Sidebar.tsx
 ```
 
-### 修改主题
+### 渐进式迁移步骤
 
-编辑 `src/styles/theme.ts` 中的 CSS 变量：
+1. **复制主题 token** — 从 `ui-theme/src/styles/design-platform.css` 复制全部 `--dsw-*` 变量
+2. **复制布局** — 从 `ui-layout` / `ui-sidebar` 提取 Sidebar 组件
+3. **复制聊天** — 从 `ui-conversation` 提取 ChatArea / MessageItem
+4. **重写 boot** — 用 `src/boot.tsx` 替代 Cordis module system
+5. **对接后端** — 替换 `handleSend` 中的模拟响应为真实 API 调用
+
+## 对接后端 API
+
+当前 `App.tsx` 中 `handleSend` 是模拟响应。对接真实后端需要：
 
 ```typescript
-export const theme = {
-  colors: {
-    bg: '#1a1a2e',
-    surface: '#16213e',
-    // ...
-  }
+// 在 src/app/App.tsx 中替换 handleSend
+
+async function handleSend(content: string) {
+  // 1. 添加用户消息
+  const userMsg: ChatMessage = { /* ... */ }
+  
+  // 2. 调用后端 API (替换 DSH 的 WebSocket/HTTP 端点)
+  const response = await fetch('http://localhost:3080/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ content, sessionId: activeSessionId }),
+  })
+  
+  // 3. 处理流式响应
+  const reader = response.body.getReader()
+  // ... 逐 chunk 渲染
 }
 ```
-
-## 与完整 DSH 的关系
-
-本项目是 DSH 前端的**可移植提取**，不包含：
-- Cordis 插件系统（后端）
-- LLM 路由/调用（后端）
-- Session 持久化（后端）
-- 文件沙箱/子代理（后端）
-
-这些后端能力仍需要完整 DSH harness 提供。Portable Shell 通过 API 与后端通信，可以对接任意兼容的后端。
 
 ## License
 
