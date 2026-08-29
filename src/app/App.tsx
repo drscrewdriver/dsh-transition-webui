@@ -1,17 +1,35 @@
 /**
- * Root App — assembles sidebar + main area.
- * Full DSH-style: sidebar with sessions, main chat area, settings modal.
+ * Root App — assembles the full three-column workspace:
+ *   aside.dsh-workspace-sidebar  |  main.dsh-workspace-main  |  aside.dsh-workspace-details
+ * + panel toggles, resizable details column, and a bottom tabbed panel.
  */
 
-import { useEffect, useState } from 'react'
+import { useLayoutEffect, useEffect, useState, useRef, type PointerEvent as ReactPointerEvent } from 'react'
 import { store, subscribe } from '../store.ts'
 import { Sidebar } from './layout/Sidebar.tsx'
+import { DetailsPanel } from './layout/DetailsPanel.tsx'
 import { ChatArea } from '../chat/ChatArea.tsx'
 import { SettingsModal } from './layout/SettingsModal.tsx'
+import { TabbedPane, type PanelTab } from './layout/TabbedPane.tsx'
+
+const DETAILS_MIN = 240
+const DETAILS_MAX = 520
+
+const DEFAULT_BOTTOM_TABS: PanelTab[] = [
+  { id: 'files', kind: 'files', label: 'Files', active: true },
+  { id: 'pwsh', kind: 'terminal', label: 'powershell', active: false },
+]
 
 export function AppShell() {
+  // Ensure colorScheme is dark before first paint (FOUC prevention)
+  useLayoutEffect(() => {
+    document.documentElement.style.colorScheme = 'dark'
+  }, [])
   const [activeSessionId, setActiveSessionId] = useState(store.activeSessionId)
   const [settingsOpen, setSettingsOpen] = useState(store.settingsOpen)
+  const [detailsOpen, setDetailsOpen] = useState(true)
+  const [detailsWidth, setDetailsWidth] = useState(284)
+  const [bottomOpen, setBottomOpen] = useState(false)
 
   /* Subscribe to store */
   useEffect(() => {
@@ -39,13 +57,107 @@ export function AppShell() {
     setSettingsOpen(false)
   }
 
+  /* ── Details column resize (drag the seam handle) ── */
+  const resizeStart = useRef<{ x: number; w: number } | null>(null)
+
+  function onResizeStart(e: ReactPointerEvent) {
+    e.preventDefault()
+    resizeStart.current = { x: e.clientX, w: detailsWidth }
+    document.addEventListener('pointermove', onResizeMove)
+    document.addEventListener('pointerup', onResizeEnd)
+  }
+  function onResizeMove(e: PointerEvent) {
+    if (!resizeStart.current) return
+    // Details column sits at the right; dragging left enlarges it.
+    const delta = resizeStart.current.x - e.clientX
+    const next = Math.min(DETAILS_MAX, Math.max(DETAILS_MIN, resizeStart.current.w + delta))
+    setDetailsWidth(next)
+  }
+  function onResizeEnd() {
+    resizeStart.current = null
+    document.removeEventListener('pointermove', onResizeMove)
+    document.removeEventListener('pointerup', onResizeEnd)
+  }
+
+  /* The two panel toggles show whenever the right column is closed; once the
+   * right column opens it manages itself (merged top bar). */
+  const togglesVisible = !detailsOpen
+
   return (
     <div className="dsh-app">
-      <Sidebar onOpenSettings={handleOpenSettings} />
-      <main className="dsh-main">
-        <ChatArea activeSessionId={activeSessionId} />
-      </main>
-      {settingsOpen && <SettingsModal onClose={handleCloseSettings} />}
+      <div className="dsh-workspace">
+        {/* ── Left: workspace sidebar ── */}
+        <aside className="dsh-workspace-sidebar">
+          <Sidebar onOpenSettings={handleOpenSettings} />
+        </aside>
+
+        {/* ── Middle: topbar + scroll body + bottom panel ── */}
+        <main className="dsh-workspace-main">
+          <header className="dsh-topbar">
+            {togglesVisible && (
+              <div className="dsh-topbar-toggles">
+                <button
+                  type="button"
+                  className="dsh-topbar-toggle"
+                  aria-label="展开底部面板"
+                  title="展开底部面板"
+                  onClick={() => setBottomOpen(o => !o)}
+                >
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                    <rect x="1.5" y="2" width="13" height="12" rx="2.5" stroke="currentColor" strokeWidth="1.5"/>
+                    <rect x="3.25" y="10" width="9.5" height="2.75" rx="1" fill="currentColor" stroke="none"/>
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className="dsh-topbar-toggle"
+                  aria-label="展开侧边栏"
+                  title="展开侧边栏"
+                  onClick={() => setDetailsOpen(o => !o)}
+                >
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                    <rect x="1.5" y="2" width="13" height="12" rx="2.5" stroke="currentColor" strokeWidth="1.5"/>
+                    <rect x="10.5" y="3.25" width="2.75" height="9.5" rx="1" fill="currentColor" stroke="none"/>
+                  </svg>
+                </button>
+              </div>
+            )}
+          </header>
+
+          <div className="dsh-scroll-body">
+            <ChatArea activeSessionId={activeSessionId} />
+          </div>
+
+          {bottomOpen && (
+            <div className="dsh-bottom-panel">
+              <TabbedPane defaultTabs={DEFAULT_BOTTOM_TABS} />
+            </div>
+          )}
+        </main>
+
+        {/* ── Details column resize handle (drag seam) ── */}
+        {detailsOpen && (
+          <div
+            className="dsh-workspace-resize"
+            title="拖动调整详情宽度"
+            style={{ right: detailsWidth + 3 }}
+            onPointerDown={onResizeStart}
+          />
+        )}
+
+        {/* ── Right: details panel ── */}
+        <DetailsPanel
+          open={detailsOpen}
+          width={detailsWidth}
+          onToggle={() => setDetailsOpen(o => !o)}
+          onOpenBottom={() => setBottomOpen(o => !o)}
+        />
+
+        {/* ── Overlay + drag handle ── */}
+        <div className="dsh-workspace-overlay" />
+
+        {settingsOpen && <SettingsModal onClose={handleCloseSettings} />}
+      </div>
     </div>
   )
 }

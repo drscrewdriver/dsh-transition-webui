@@ -1,7 +1,6 @@
 /**
  * Application entry point — thin bootstrap over the app.
  */
-import './styles/global.css'
 import './styles/components.css'
 import { AppShell } from './app/App.tsx'
 import { createRoot } from 'react-dom/client'

@@ -56,6 +56,10 @@ export interface AppState {
   /* ── Streaming state ── */
   isStreaming: boolean
   streamingMessageId: string | null
+  streamingStartTime: number | null
+  
+  /* ── Composer: whether the user has begun typing (sinks the input to the bottom) ── */
+  composerTouched: boolean
   
   /* ── Actions: Sessions ── */
   createSession: () => void
@@ -79,13 +83,14 @@ export interface AppState {
   
   /* ── Actions: Streaming ── */
   setStreaming: (active: boolean, messageId?: string) => void
+  
+  /* ── Actions: Composer ── */
+  setComposerTouched: (active: boolean) => void
 }
 
 /* ── Helpers ── */
-let _msgCounter = 0
 let _sessionCounter = 0
 
-function genMsgId(): string { return `msg-${Date.now()}-${++_msgCounter}` }
 function genSessionId(): string { return `sess-${Date.now()}-${++_sessionCounter}` }
 
 function genTitle(content: string): string {
@@ -113,15 +118,19 @@ const state: Omit<Partial<AppState>, 'actions'> = {
   settings: { ...defaultSettings },
   isStreaming: false,
   streamingMessageId: null,
+  streamingStartTime: null,
+  composerTouched: false,
 }
 
 /* ── Actions ── */
 const actions: AppState = {
   /* Sessions */
   get sessions() { return state.sessions ?? [] },
-  get activeSessionId() { return state.activeSessionId },
+  get activeSessionId() { return state.activeSessionId ?? null },
   get isStreaming() { return state.isStreaming ?? false },
-  get streamingMessageId() { return state.streamingMessageId },
+  get streamingMessageId() { return state.streamingMessageId ?? null },
+  get streamingStartTime() { return state.streamingStartTime ?? null },
+  get composerTouched() { return state.composerTouched ?? false },
   
   createSession() {
     const id = genSessionId()
@@ -131,11 +140,13 @@ const actions: AppState = {
     }
     state.sessions = [session, ...(state.sessions ?? [])]
     state.activeSessionId = id
+    state.composerTouched = false
     notify()
   },
   
   selectSession(id) {
     state.activeSessionId = id
+    state.composerTouched = false
     notify()
   },
   
@@ -219,7 +230,11 @@ const actions: AppState = {
     state.settings = s
     // Apply theme change immediately
     if (key === 'darkMode') {
-      document.body.setAttribute('data-ds-dark-theme', value ? '' : '')
+      if (value) {
+        document.body.setAttribute('data-ds-dark-theme', '')
+      } else {
+        document.body.removeAttribute('data-ds-dark-theme')
+      }
     }
     notify()
   },
@@ -228,6 +243,13 @@ const actions: AppState = {
   setStreaming(active, messageId) {
     state.isStreaming = active
     state.streamingMessageId = active ? messageId ?? null : null
+    state.streamingStartTime = active ? Date.now() : null
+    notify()
+  },
+
+  /* Composer */
+  setComposerTouched(active) {
+    state.composerTouched = active
     notify()
   },
 }
@@ -240,4 +262,4 @@ function subscribe(fn: () => void): () => void {
   return () => { listeners.delete(fn) }
 }
 
-export { actions as store, subscribe, type AppState, defaultSettings }
+export { actions as store, subscribe, defaultSettings }

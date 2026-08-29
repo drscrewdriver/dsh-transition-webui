@@ -7,7 +7,7 @@
  * - Streaming indicator
  */
 
-import { useMemo, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import type { Message, ToolCall } from '../store.ts'
 import { MarkdownRenderer } from './MarkdownRenderer.tsx'
 
@@ -19,6 +19,9 @@ export function MessageItem({ message }: MessageItemProps) {
   const isUser = message.role === 'user'
   const isAssistant = message.role === 'assistant'
   const [expandedTools, setExpandedTools] = useState<Set<string>>(new Set())
+  const [copied, setCopied] = useState(false)
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const copyEpoch = useRef(0)
 
   function toggleTool(toolId: string) {
     setExpandedTools(prev => {
@@ -28,13 +31,22 @@ export function MessageItem({ message }: MessageItemProps) {
     })
   }
 
-  function copyContent() {
-    navigator.clipboard.writeText(message.content)
-  }
+  const onCopy = useCallback(() => {
+    if (copied) return
+    const epoch = copyEpoch.current
+    void navigator.clipboard.writeText(message.content).then(() => {
+      if (epoch !== copyEpoch.current) return
+      setCopied(true)
+      copyTimer.current = window.setTimeout(() => {
+        copyTimer.current = null
+        setCopied(false)
+      }, 1000)
+    })
+  }, [copied, message.content])
 
   return (
-    <div className={`dsh-message ${isUser ? 'dsh-message-user' : 'dsh-message-assistant'}`}>
-      {/* Header: role + time + actions */}
+    <div className={`dsh-message ${isUser ? 'dsh-message-user' : 'dsh-message-assistant'}`} data-time-hover-root>
+      {/* Header: role + time */}
       <div className="dsh-message-header">
         <span className="dsh-message-role">
           {isUser ? '你' : 'AI'}
@@ -42,16 +54,33 @@ export function MessageItem({ message }: MessageItemProps) {
             <span className="dsh-message-streaming-dot" />
           )}
         </span>
-        <span className="dsh-message-time">{formatTime(message.timestamp)}</span>
-        {isAssistant && message.content && (
-          <button className="dsh-message-copy" onClick={copyContent} title="复制">
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-              <rect x="5" y="5" width="8" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.2"/>
-              <path d="M9 5V3.5A1.5 1.5 0 007.5 2h-4A1.5 1.5 0 002 3.5v4A1.5 1.5 0 003.5 9H5" stroke="currentColor" strokeWidth="1.2"/>
-            </svg>
-          </button>
-        )}
       </div>
+
+      {/* Message action bar (hover to show) */}
+      {message.content && (
+        <div className={`dsh-message-action-bar ${isAssistant ? 'dsh-actionbar-reverse' : ''}`}>
+          <span className="dsh-message-action-clock" title={new Date(message.timestamp).toLocaleString('zh-CN')}>
+            {formatTime(message.timestamp)}
+          </span>
+          <button
+            className="dsh-message-action-btn"
+            aria-label={copied ? '已复制' : '复制'}
+            onClick={onCopy}
+            title={copied ? '已复制' : '复制内容'}
+          >
+            {copied ? (
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <path d="M3 7.5l3 3 5-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            ) : (
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <rect x="5" y="5" width="8" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.2"/>
+                <path d="M9 5V3.5A1.5 1.5 0 007.5 2h-4A1.5 1.5 0 002 3.5v4A1.5 1.5 0 003.5 9H5" stroke="currentColor" strokeWidth="1.2"/>
+              </svg>
+            )}
+          </button>
+        </div>
+      )}
 
       {/* Content */}
       <div className={`dsh-message-body ${isUser ? 'dsh-message-body-user' : 'dsh-message-body-assistant'}`}>

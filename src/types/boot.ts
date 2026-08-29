@@ -32,7 +32,7 @@ export interface BootManifest {
 }
 
 /** The window API for the portable boot protocol */
-export interface DashWindow extends Window {
+export interface DashWindow {
   /** Boot manifest, injected by host before shell loads */
   __DASH_BOOT__?: BootManifest | Record<string, unknown>
   /** Plugin registration sink, installed by boot kernel */

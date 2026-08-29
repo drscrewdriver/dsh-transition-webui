@@ -9,9 +9,10 @@ export interface IconProps {
   size?: number
   className?: string
   style?: CSSProperties
+  children?: ReactNode
 }
 
-function IconBase({ size = 16, className = '', style }: IconProps): ReactNode {
+function IconBase({ size = 16, className = '', style, children }: IconProps): ReactNode {
   return (
     <svg
       width={size}
@@ -23,6 +24,7 @@ function IconBase({ size = 16, className = '', style }: IconProps): ReactNode {
       style={{ width: size, height: size, verticalAlign: 'middle', ...style }}
     >
       <title>icon</title>
+      {children}
     </svg>
   )
 }
@@ -116,6 +118,16 @@ export function IconSearch({ size = 16, className }: IconProps): ReactNode {
     <IconBase size={size} className={className}>
       <circle cx="7" cy="7" r="4" stroke="currentColor" strokeWidth="1.5" />
       <path d="M10 10l4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </IconBase>
+  )
+}
+
+/** Panel left icon (sidebar toggle) */
+export function IconPanelLeft({ size = 16, className }: IconProps): ReactNode {
+  return (
+    <IconBase size={size} className={className}>
+      <rect x="2" y="3" width="12" height="10" rx="1" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M6 3v10" stroke="currentColor" strokeWidth="1.5" />
     </IconBase>
   )
 }

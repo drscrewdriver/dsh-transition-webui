@@ -6,7 +6,7 @@
  * This is a simplified version of DSH's AssistantMarkdown component.
  */
 
-import React from 'react'
+import React, { useCallback, useRef, useState } from 'react'
 
 interface MarkdownProps {
   content: string
@@ -43,11 +43,13 @@ function parseMarkdown(content: string): React.ReactNode[] {
 
   function flushCodeBlock() {
     if (codeContent.length > 0) {
+      const codeText = codeContent.join('\n')
       elements.push(
-        <pre key={`code-${elements.length}`} className="dsh-m-codeblock">
-          {codeLang && <code className="dsh-m-codeblock-lang">{codeLang}</code>}
-          <code className="dsh-m-codeblock-body">{codeContent.join('\n')}</code>
-        </pre>
+        <CodeBlockWrapper
+          key={`code-${elements.length}`}
+          code={codeText}
+          lang={codeLang}
+        />
       )
       codeContent = []
       codeLang = ''
@@ -212,4 +214,40 @@ function parseInline(text: string): React.ReactNode {
   }
 
   return parts.length === 1 ? parts[0] : parts
+}
+
+/* ── Code block wrapper with language banner and copy button ── */
+function CodeBlockWrapper({ code, lang }: { code: string; lang: string }) {
+  const preRef = useRef<HTMLPreElement>(null)
+  const [copied, setCopied] = useState(false)
+
+  const onCopy = useCallback(() => {
+    if (copied) return
+    const text = preRef.current?.textContent ?? code
+    navigator.clipboard.writeText(text).then(() => {
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1500)
+    })
+  }, [copied, code])
+
+  const trimmed = code.endsWith('\n') ? code.slice(0, -1) : code
+
+  return (
+    <div className="dsh-m-codeblock">
+      <div className="dsh-m-codeblock-banner">
+        {lang && <span className="dsh-m-codeblock-lang">{lang.toUpperCase()}</span>}
+        <button
+          type="button"
+          className="dsh-m-codeblock-copy"
+          onClick={onCopy}
+          title={copied ? '已复制' : '复制代码'}
+        >
+          {copied ? '已复制' : '复制'}
+        </button>
+      </div>
+      <pre className="dsh-m-codeblock-body" ref={preRef}>
+        <code>{trimmed}</code>
+      </pre>
+    </div>
+  )
 }

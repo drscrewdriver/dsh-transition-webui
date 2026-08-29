@@ -13,21 +13,24 @@
  */
 
 import { createRoot, type Root } from 'react-dom/client'
-import type { BootManifest, BootEntry, DashWindow } from './types/boot.ts'
+import type { BootManifest, BootEntry } from './types/boot.ts'
 import { AppShell } from './app/App.tsx'
-
-declare global {
-  interface Window extends DashWindow {}
-}
 
 /** Plugin registration map: id → exports */
 let pluginRegistry = new Map<string, Record<string, unknown>>()
 
+interface DashBootWindow {
+  __DASH_BOOT__?: BootManifest | Record<string, unknown>
+  __DASH_PLUGINS__?: { set: (id: string, exports: Record<string, unknown>) => void }
+}
+
 /** Global registration function installed on window */
 function installPluginLoader(): void {
-  ;(window as DashWindow).__DASH_PLUGINS__ = pluginRegistry
-  window.__DASH_PLUGINS__!.set = function (id: string, exports: Record<string, unknown>): void {
-    pluginRegistry.set(id, exports)
+  const win = window as unknown as DashBootWindow
+  win.__DASH_PLUGINS__ = {
+    set(id: string, exports: Record<string, unknown>) {
+      pluginRegistry.set(id, exports)
+    },
   }
 }
 
@@ -50,13 +53,14 @@ async function loadPluginBundle(entry: BootEntry): Promise<void> {
 
 /** Parse boot manifest with fallback */
 function getBootManifest(): BootManifest {
-  const raw = window.__DASH_BOOT__
+  const win = window as unknown as DashBootWindow
+  const raw = win.__DASH_BOOT__
   if (!raw) {
     // Default: empty manifest, no plugins
     return { rev: 'default', entries: [] }
   }
   try {
-    return parseBootManifest(raw)
+    return raw as BootManifest
   } catch {
     console.warn('dsh-shell: failed to parse boot manifest, using empty manifest')
     return { rev: 'default', entries: [] }
@@ -86,10 +90,5 @@ export async function boot(appContainer: HTMLElement): Promise<void> {
 
   // Render app shell (plugins load lazily as needed)
   const root: Root = createRoot(appContainer)
-  root.render(
-    <AppShell
-      manifest={manifest}
-      plugins={pluginRegistry}
-    />
-  )
+  root.render(<AppShell />)
 }

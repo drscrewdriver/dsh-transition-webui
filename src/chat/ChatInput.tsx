@@ -1,30 +1,41 @@
 /**
- * Chat input — DSH-style input with:
+ * Chat input — DSH-style layered composer card with:
  * - Multi-line textarea with auto-resize
  * - Send on Enter (Shift+Enter for newline)
  * - Stop generation button during streaming
- * - Placeholder text
+ * - Toolbar: [+] command, access mode, freeze, status, model, send
+ * - Placeholder "描述你想要构建的内容"
  */
 
 import { useState, useRef, type FormEvent } from 'react'
-import { Button } from '../components/Button.tsx'
-import { IconSend, IconStop } from '../components/Icons.tsx'
+import { IconStop } from '../components/Icons.tsx'
 import { store } from '../store.ts'
 
 interface ChatInputProps {
   sessionId: string | null
+  placeholder?: string
 }
 
-export function ChatInput({ sessionId }: ChatInputProps) {
+export function ChatInput({ sessionId, placeholder }: ChatInputProps) {
   const [value, setValue] = useState('')
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
+    doSend()
+  }
+
+  function doSend() {
     const text = value.trim()
     if (!text) return
 
-    // Create user message
+    // If there's no active session (hero state), create one so the reply simulates.
+    let sid = sessionId
+    if (!sid) {
+      store.createSession()
+      sid = store.activeSessionId ?? ''
+    }
+
     const userMsg = {
       id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       role: 'user' as const,
@@ -33,27 +44,27 @@ export function ChatInput({ sessionId }: ChatInputProps) {
       timestamp: Date.now(),
     }
 
-    store.addMessage(sessionId ?? '', userMsg)
+    store.addMessage(sid, userMsg)
     setValue('')
 
-    // Reset textarea height
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto'
     }
 
-    // Simulate streaming response
-    simulateStreaming(sessionId)
+    simulateStreaming(sid)
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
-      handleSubmit(e as unknown as FormEvent)
+      doSend()
     }
   }
 
   function handleInput(e: React.ChangeEvent<HTMLTextAreaElement>) {
     setValue(e.target.value)
+    // The user has begun typing — sink the composer to the bottom.
+    store.setComposerTouched(true)
     // Auto-resize
     const el = e.target
     el.style.height = 'auto'
@@ -68,33 +79,84 @@ export function ChatInput({ sessionId }: ChatInputProps) {
   const isStreaming = store.isStreaming
 
   return (
-    <form className="dsh-chat-input" onSubmit={handleSubmit}>
-      <textarea
-        ref={textareaRef}
-        className="dsh-chat-input-textarea"
-        value={value}
-        onChange={handleInput}
-        onKeyDown={handleKeyDown}
-        placeholder="输入消息... (Enter 发送, Shift+Enter 换行)"
-        disabled={isStreaming}
-        rows={1}
-      />
-      {isStreaming ? (
-        <Button variant="primary" size="sm" onClick={handleStop} icon={<IconStop size={16} />}>
-          停止
-        </Button>
-      ) : (
-        <Button
-          variant="primary"
-          size="sm"
-          disabled={!hasContent}
-          icon={<IconSend size={16} />}
-          type="submit"
-        >
-          发送
-        </Button>
-      )}
-    </form>
+    <div className="dsh-composer-card">
+      {/* Layered card: backdrop / mirror / grow / core form */}
+      <div className="dsh-composer-card-backdrop" aria-hidden="true" />
+      <div className="dsh-composer-card-mirror" aria-hidden="true" />
+      <div className="dsh-composer-card-grow" aria-hidden="true" />
+
+      <form className="dsh-composer-form" onSubmit={handleSubmit}>
+        <textarea
+          ref={textareaRef}
+          className="dsh-composer-textarea"
+          value={value}
+          onChange={handleInput}
+          onFocus={() => store.setComposerTouched(true)}
+          onKeyDown={handleKeyDown}
+          placeholder={placeholder ?? '描述你想要构建的内容'}
+          disabled={isStreaming}
+          rows={1}
+        />
+        <div className="dsh-composer-row">
+          <div className="dsh-composer-tools">
+            <button className="dsh-composer-add" type="button" disabled title="命令" aria-label="命令">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <path d="M8.64453 1.5V7.34961H14.5V8.65039H8.64453V14.5H7.34473V8.65039H1.5V7.34961H7.34473V1.5H8.64453Z" fill="currentColor"/>
+              </svg>
+            </button>
+            <div className="dsh-composer-modes">
+              <button className="dsh-composer-mode" type="button" title="访问模式，当前：Workspace Write">
+                <span className="dsh-composer-mode-icon">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                    <path d="M4 9l3 3 5-6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                </span>
+                <span className="dsh-composer-mode-label">Workspace Write</span>
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                  <path d="M3 4.5l3 3 3-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div className="dsh-composer-trailing">
+            <button className="dsh-composer-freeze" type="button" title="冻结会话" aria-label="冻结会话">
+              <span className="dsh-composer-freeze-label">冻结会话</span>
+            </button>
+            <span className="dsh-composer-status" title="周末 · Asia/Shanghai · 周末模式">周末</span>
+            <button className="dsh-composer-model" type="button" title="Qwen3.6-35B-A3B · On" aria-label="选择模型，当前 Qwen3.6-35B-A3B，推理等级 On">
+              <span className="dsh-composer-model-name">Qwen3.6-35B-A3B</span>
+              <span className="dsh-composer-model-effort">On</span>
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                <path d="M3 4.5l3 3 3-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </button>
+            {isStreaming ? (
+              <button
+                className="dsh-composer-primary"
+                onClick={handleStop}
+                title="停止生成"
+                type="button"
+              >
+                <IconStop size={16} />
+              </button>
+            ) : (
+              <button
+                className={`dsh-composer-primary ${!hasContent ? 'dsh-composer-primary-disabled' : ''}`}
+                onClick={doSend}
+                type="button"
+                disabled={!hasContent}
+                title="发送"
+                aria-label="发送"
+              >
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <path d="M8 13V3M4 7l4-4 4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </button>
+            )}
+          </div>
+        </div>
+      </form>
+    </div>
   )
 }
 
@@ -126,8 +188,11 @@ function simulateStreaming(sessionId: string | null) {
     const chunk = response.slice(charIndex, charIndex + 3)
     charIndex += 3
     
+    // 追加内容而非覆盖
+    const session = store.sessions.find(s => s.id === sessionId)
+    const msg = session?.messages.find(m => m.id === assistantMsg.id)
     store.updateMessage(sessionId ?? '', assistantMsg.id, {
-      content: chunk,
+      content: (msg?.content ?? '') + chunk,
       status: 'streaming' as const,
     })
     
