@@ -1,20 +1,20 @@
 /**
- * Markdown renderer — simple but functional.
- * Handles: **bold**, *italic*, `inline code`, ```code blocks```, 
+ * Markdown renderer - simple but functional.
+ * Handles: **bold**, *italic*, `inline code`, ```code blocks``,
  * lists, links, headings, horizontal rules.
- * 
+ *
  * This is a simplified version of DSH's AssistantMarkdown component.
  */
 
-import { useMemo } from 'react'
+import React from 'react'
 
 interface MarkdownProps {
   content: string
 }
 
 export function MarkdownRenderer({ content }: MarkdownProps) {
-  const elements = useMemo(() => parseMarkdown(content), [content])
-  
+  const elements = React.useMemo(() => parseMarkdown(content), [content])
+
   return <>{elements}</>
 }
 
@@ -83,15 +83,16 @@ function parseMarkdown(content: string): React.ReactNode[] {
       continue
     }
 
-    // Headings
+    // Headings - use React.createElement for dynamic tag
     const headingMatch = line.match(/^(#{1,6})\s+(.*)$/)
     if (headingMatch) {
       flushList()
-      const level = headingMatch[1].length
+      const level = headingMatch[1].length as 1 | 2 | 3 | 4 | 5 | 6
+      const tag = `h${level}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
       elements.push(
-        <h{level} key={`h-${elements.length}`} className={`dsh-m-h${level}`}>
-          {parseInline(headingMatch[2])}
-        </h{level}>
+        React.createElement(tag, { key: `h-${elements.length}`, className: `dsh-m-h${level}` },
+          parseInline(headingMatch[2])
+        )
       )
       continue
     }
@@ -170,27 +171,33 @@ function parseInline(text: string): React.ReactNode {
       const bIdx = remaining.indexOf('**')
       // Italic
       const iIdx = remaining.indexOf('*')
-      
+
       // Find the earliest
       let minIdx = remaining.length
       let tag = ''
       let tagLen = 0
-      
+
       if (biIdx !== -1 && biIdx < minIdx) { minIdx = biIdx; tag = '***'; tagLen = 3 }
       else if (bIdx !== -1 && bIdx < minIdx) { minIdx = bIdx; tag = '**'; tagLen = 2 }
       else if (iIdx !== -1 && iIdx < minIdx) { minIdx = iIdx; tag = '*'; tagLen = 1 }
-      
+
       if (minIdx < remaining.length) {
         parts.push(remaining.slice(0, minIdx))
         const closeIdx = remaining.indexOf(tag, minIdx + tagLen)
         if (closeIdx !== -1) {
           const inner = remaining.slice(minIdx + tagLen, closeIdx)
           if (tagLen === 3) {
-            parts.push(<strong key={`bi-${key++}`}><em>{parseInline(inner)}</em></strong>)
+            parts.push(React.createElement('strong', { key: `bi-${key++}` },
+              React.createElement('em', null, parseInline(inner))
+            ))
           } else if (tagLen === 2) {
-            parts.push(<strong key={`b-${key++}`}>{parseInline(inner)}</strong>)
+            parts.push(React.createElement('strong', { key: `b-${key++}` },
+              parseInline(inner)
+            ))
           } else {
-            parts.push(<em key={`i-${key++}`}>{parseInline(inner)}</em>)
+            parts.push(React.createElement('em', { key: `i-${key++}` },
+              parseInline(inner)
+            ))
           }
           remaining = remaining.slice(closeIdx + tagLen)
         } else {

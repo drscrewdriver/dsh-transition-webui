@@ -109,3 +109,13 @@ export function IconTrash({ size = 16, className }: IconProps): ReactNode {
     </IconBase>
   )
 }
+
+/** Search icon */
+export function IconSearch({ size = 16, className }: IconProps): ReactNode {
+  return (
+    <IconBase size={size} className={className}>
+      <circle cx="7" cy="7" r="4" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M10 10l4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </IconBase>
+  )
+}
