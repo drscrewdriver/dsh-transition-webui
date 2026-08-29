@@ -13,8 +13,8 @@
  */
 
 import { createRoot, type Root } from 'react-dom/client'
-import type { BootManifest, BootEntry, DashWindow } from '../types/boot.ts'
-import { AppShell } from '../app/App.tsx'
+import type { BootManifest, BootEntry, DashWindow } from './types/boot.ts'
+import { AppShell } from './app/App.tsx'
 
 declare global {
   interface Window extends DashWindow {}

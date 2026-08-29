@@ -3,11 +3,11 @@
  */
 
 import { useState } from 'react'
-import type { ChatMessage } from '../chat/types.ts'
-import { Button } from '../components/Button.tsx'
+import type { ChatMessage } from '../../chat/types.ts'
+import { Button } from '../../components/Button.tsx'
 import {
   IconMenu, IconPlus, IconSettings, IconTrash, IconChat,
-} from '../components/Icons.tsx'
+} from '../../components/Icons.tsx'
 
 export interface Session {
   id: string
