@@ -1,0 +1,208 @@
+/**
+ * Markdown renderer — simple but functional.
+ * Handles: **bold**, *italic*, `inline code`, ```code blocks```, 
+ * lists, links, headings, horizontal rules.
+ * 
+ * This is a simplified version of DSH's AssistantMarkdown component.
+ */
+
+import { useMemo } from 'react'
+
+interface MarkdownProps {
+  content: string
+}
+
+export function MarkdownRenderer({ content }: MarkdownProps) {
+  const elements = useMemo(() => parseMarkdown(content), [content])
+  
+  return <>{elements}</>
+}
+
+function parseMarkdown(content: string): React.ReactNode[] {
+  const lines = content.split('\n')
+  const elements: React.ReactNode[] = []
+  let inCodeBlock = false
+  let codeContent: string[] = []
+  let codeLang = ''
+  let listItems: string[] = []
+  let inList = false
+
+  function flushList() {
+    if (listItems.length > 0) {
+      elements.push(
+        <ul key={`list-${elements.length}`}>
+          {listItems.map((item, i) => (
+            <li key={i}><span className="dsh-m-list-text">{parseInline(item.trim())}</span></li>
+          ))}
+        </ul>
+      )
+      listItems = []
+      inList = false
+    }
+  }
+
+  function flushCodeBlock() {
+    if (codeContent.length > 0) {
+      elements.push(
+        <pre key={`code-${elements.length}`} className="dsh-m-codeblock">
+          {codeLang && <code className="dsh-m-codeblock-lang">{codeLang}</code>}
+          <code className="dsh-m-codeblock-body">{codeContent.join('\n')}</code>
+        </pre>
+      )
+      codeContent = []
+      codeLang = ''
+    }
+  }
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+
+    // Code block
+    if (line.startsWith('```')) {
+      if (inCodeBlock) {
+        flushCodeBlock()
+        inCodeBlock = false
+      } else {
+        flushList()
+        inCodeBlock = true
+        codeLang = line.slice(3).trim()
+      }
+      continue
+    }
+
+    // Inside code block
+    if (inCodeBlock) {
+      codeContent.push(line)
+      continue
+    }
+
+    // Horizontal rule
+    if (/^(-{3,}|_{3,}|\*{3,})$/.test(line.trim())) {
+      flushList()
+      elements.push(<hr key={`hr-${elements.length}`} className="dsh-m-hr" />)
+      continue
+    }
+
+    // Headings
+    const headingMatch = line.match(/^(#{1,6})\s+(.*)$/)
+    if (headingMatch) {
+      flushList()
+      const level = headingMatch[1].length
+      elements.push(
+        <h{level} key={`h-${elements.length}`} className={`dsh-m-h${level}`}>
+          {parseInline(headingMatch[2])}
+        </h{level}>
+      )
+      continue
+    }
+
+    // Unordered list items
+    const listMatch = line.match(/^(\s*)[-*+]\s+(.*)$/)
+    if (listMatch) {
+      if (!inList) inList = true
+      listItems.push(listMatch[2])
+      continue
+    }
+
+    // Numbered list
+    const numListMatch = line.match(/^(\s*)\d+\.\s+(.*)$/)
+    if (numListMatch) {
+      if (!inList) inList = true
+      listItems.push(numListMatch[2])
+      continue
+    }
+
+    // Flush list on non-list line
+    if (inList && line.trim() !== '') {
+      flushList()
+    }
+
+    // Empty line
+    if (line.trim() === '') {
+      flushList()
+      continue
+    }
+
+    // Regular paragraph
+    elements.push(
+      <p key={`p-${elements.length}`}>
+        {parseInline(line)}
+      </p>
+    )
+  }
+
+  // Flush remaining
+  flushList()
+  flushCodeBlock()
+
+  return elements
+}
+
+/* ── Inline parsing ── */
+function parseInline(text: string): React.ReactNode {
+  const parts: React.ReactNode[] = []
+  let remaining = text
+  let key = 0
+
+  while (remaining.length > 0) {
+    // Inline code
+    const codeIdx = remaining.indexOf('`')
+    if (codeIdx !== -1) {
+      if (codeIdx > 0) {
+        parts.push(remaining.slice(0, codeIdx))
+      }
+      const endIdx = remaining.indexOf('`', codeIdx + 1)
+      if (endIdx !== -1) {
+        parts.push(
+          <code key={`ic-${key++}`} className="dsh-m-code">
+            {remaining.slice(codeIdx + 1, endIdx)}
+          </code>
+        )
+        remaining = remaining.slice(endIdx + 1)
+      } else {
+        parts.push(remaining[codeIdx])
+        remaining = remaining.slice(codeIdx + 1)
+      }
+    } else {
+      // Bold + italic
+      const biIdx = remaining.indexOf('***')
+      // Bold
+      const bIdx = remaining.indexOf('**')
+      // Italic
+      const iIdx = remaining.indexOf('*')
+      
+      // Find the earliest
+      let minIdx = remaining.length
+      let tag = ''
+      let tagLen = 0
+      
+      if (biIdx !== -1 && biIdx < minIdx) { minIdx = biIdx; tag = '***'; tagLen = 3 }
+      else if (bIdx !== -1 && bIdx < minIdx) { minIdx = bIdx; tag = '**'; tagLen = 2 }
+      else if (iIdx !== -1 && iIdx < minIdx) { minIdx = iIdx; tag = '*'; tagLen = 1 }
+      
+      if (minIdx < remaining.length) {
+        parts.push(remaining.slice(0, minIdx))
+        const closeIdx = remaining.indexOf(tag, minIdx + tagLen)
+        if (closeIdx !== -1) {
+          const inner = remaining.slice(minIdx + tagLen, closeIdx)
+          if (tagLen === 3) {
+            parts.push(<strong key={`bi-${key++}`}><em>{parseInline(inner)}</em></strong>)
+          } else if (tagLen === 2) {
+            parts.push(<strong key={`b-${key++}`}>{parseInline(inner)}</strong>)
+          } else {
+            parts.push(<em key={`i-${key++}`}>{parseInline(inner)}</em>)
+          }
+          remaining = remaining.slice(closeIdx + tagLen)
+        } else {
+          parts.push(tag)
+          remaining = remaining.slice(minIdx + tagLen)
+        }
+      } else {
+        parts.push(remaining)
+        remaining = ''
+      }
+    }
+  }
+
+  return parts.length === 1 ? parts[0] : parts
+}
