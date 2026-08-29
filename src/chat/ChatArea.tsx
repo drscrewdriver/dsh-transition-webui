@@ -145,32 +145,8 @@ export function ChatArea({ activeSessionId }: ChatAreaProps) {
     )
   }
 
-  const sessionTitle = store.sessions.find(s => s.id === activeSessionId)?.title ?? ''
-
   return (
     <div className="dsh-chat-area">
-      {/* Session header (only when there are messages) */}
-      {messages.length > 0 && (
-        <div className="dsh-conv-toolbar">
-          <div className="dsh-conv-title">
-            <span className="dsh-conv-crumb">{sessionTitle}</span>
-            <span className="dsh-conv-sub">/ 1 个子代理</span>
-          </div>
-          <div className="dsh-conv-actions">
-            <span className="dsh-conv-preset">标准模式 (Windows)</span>
-            <button type="button" className="dsh-conv-dag" aria-expanded="false">
-              任务 DAG <span className="dsh-conv-dag-count">1</span>
-            </button>
-            <button type="button" className="dsh-conv-log">Session log</button>
-          </div>
-          <div className="dsh-conv-tabs" role="tablist">
-            <button type="button" role="tab" aria-selected="true" className="dsh-conv-tab dsh-conv-tab-active">对话</button>
-            <button type="button" role="tab" aria-selected="false" className="dsh-conv-tab">轨迹</button>
-            <button type="button" role="tab" aria-selected="false" className="dsh-conv-tab">上下文</button>
-          </div>
-        </div>
-      )}
-
       {/* Message list */}
       <div className="dsh-chat-messages" ref={scrollRef}>
         {messages.map((msg: Message) => (

@@ -30,6 +30,7 @@ export function AppShell() {
   const [detailsOpen, setDetailsOpen] = useState(true)
   const [detailsWidth, setDetailsWidth] = useState(284)
   const [bottomOpen, setBottomOpen] = useState(false)
+  const [convTab, setConvTab] = useState('对话')
 
   /* Subscribe to store */
   useEffect(() => {
@@ -82,6 +83,9 @@ export function AppShell() {
   /* The two panel toggles show whenever the right column is closed; once the
    * right column opens it manages itself (merged top bar). */
   const togglesVisible = !detailsOpen
+  const convSession = store.sessions.find(s => s.id === activeSessionId)
+  const conv = !!(convSession && convSession.messages.length > 0)
+  const convTitle = convSession?.title ?? ''
 
   return (
     <div className="dsh-app">
@@ -94,35 +98,65 @@ export function AppShell() {
         {/* ── Middle: topbar + scroll body + bottom panel ── */}
         <main className="dsh-workspace-main">
           <header className="dsh-topbar">
-            {togglesVisible && (
-              <div className="dsh-topbar-toggles">
-                <button
-                  type="button"
-                  className="dsh-topbar-toggle"
-                  aria-label="展开底部面板"
-                  title="展开底部面板"
-                  onClick={() => setBottomOpen(o => !o)}
-                >
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                    <rect x="1.5" y="2" width="13" height="12" rx="2.5" stroke="currentColor" strokeWidth="1.5"/>
-                    <rect x="3.25" y="10" width="9.5" height="2.75" rx="1" fill="currentColor" stroke="none"/>
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  className="dsh-topbar-toggle"
-                  aria-label="展开侧边栏"
-                  title="展开侧边栏"
-                  onClick={() => setDetailsOpen(o => !o)}
-                >
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                    <rect x="1.5" y="2" width="13" height="12" rx="2.5" stroke="currentColor" strokeWidth="1.5"/>
-                    <rect x="10.5" y="3.25" width="2.75" height="9.5" rx="1" fill="currentColor" stroke="none"/>
-                  </svg>
+            {conv && (
+              <div className="dsh-topbar-conv">
+                <span className="dsh-conv-crumb">{convTitle}</span>
+                <span className="dsh-conv-sub">/ 1 个子代理</span>
+                <span className="dsh-conv-preset">标准模式 (Windows)</span>
+                <button type="button" className="dsh-conv-dag" aria-expanded="false">
+                  任务 DAG <span className="dsh-conv-dag-count">1</span>
                 </button>
               </div>
             )}
+            <div className="dsh-topbar-right">
+              {conv && <button type="button" className="dsh-conv-log">Session log</button>}
+              {togglesVisible && (
+                <div className="dsh-topbar-toggles">
+                  <button
+                    type="button"
+                    className="dsh-topbar-toggle"
+                    aria-label="展开底部面板"
+                    title="展开底部面板"
+                    onClick={() => setBottomOpen(o => !o)}
+                  >
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                      <rect x="1.5" y="2" width="13" height="12" rx="2.5" stroke="currentColor" strokeWidth="1.5"/>
+                      <rect x="3.25" y="10" width="9.5" height="2.75" rx="1" fill="currentColor" stroke="none"/>
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    className="dsh-topbar-toggle"
+                    aria-label="展开侧边栏"
+                    title="展开侧边栏"
+                    onClick={() => setDetailsOpen(o => !o)}
+                  >
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                      <rect x="1.5" y="2" width="13" height="12" rx="2.5" stroke="currentColor" strokeWidth="1.5"/>
+                      <rect x="10.5" y="3.25" width="2.75" height="9.5" rx="1" fill="currentColor" stroke="none"/>
+                    </svg>
+                  </button>
+                </div>
+              )}
+            </div>
           </header>
+
+          {conv && (
+            <div className="dsh-conv-tabs" role="tablist">
+              {['对话', '轨迹', '上下文'].map(tab => (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={convTab === tab}
+                  className={`dsh-conv-tab${convTab === tab ? ' dsh-conv-tab-active' : ''}`}
+                  onClick={() => setConvTab(tab)}
+                >
+                  {tab}
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="dsh-scroll-body">
             <ChatArea activeSessionId={activeSessionId} />

@@ -1381,7 +1381,7 @@ input, textarea { font-family: inherit; font-size: inherit; }
   border: none; background: transparent; cursor: pointer; padding: 3px 8px;
 }
 .dsh-conv-log:hover { background: var(--dsw-alias-interactive-bg-hover); border-radius: 6px; }
-.dsh-conv-tabs { display: flex; gap: 2px; flex: none; }
+.dsh-conv-tabs { display: flex; gap: 2px; flex: none; padding: 4px 16px; border-bottom: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); }
 .dsh-conv-tab {
   font-size: 13px; color: var(--dsw-alias-label-tertiary);
   border: none; background: transparent; cursor: pointer;
@@ -1802,7 +1802,6 @@ input, textarea { font-family: inherit; font-size: inherit; }
   display: flex;
   align-items: center;
   gap: 2px;
-  margin-left: auto;
 }
 
 .dsh-topbar-toggle {
@@ -2335,6 +2334,25 @@ input, textarea { font-family: inherit; font-size: inherit; }
   justify-content: center;
   color: var(--dsw-alias-label-tertiary);
   font-size: 13px;
+}
+
+/* ── Topbar merged conversation header ── */
+.dsh-topbar-conv {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.dsh-topbar-conv .dsh-conv-crumb {
+  font-size: 14px; font-weight: 600; color: var(--dsw-alias-label-primary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.dsh-topbar-conv .dsh-conv-sub { font-size: 12px; color: var(--dsw-alias-label-tertiary); }
+.dsh-topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .dsh-topbar-workspace {
