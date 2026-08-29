@@ -159,7 +159,7 @@ export function AppShell() {
           )}
 
           <div className="dsh-scroll-body">
-            <ChatArea activeSessionId={activeSessionId} />
+            <ChatArea activeSessionId={activeSessionId} convTab={convTab} />
           </div>
 
           {bottomOpen && (

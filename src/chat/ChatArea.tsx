@@ -11,6 +11,7 @@ import type { Message } from '../store.ts'
 import { MessageItem } from './MessageItem.tsx'
 import { ChatInput } from './ChatInput.tsx'
 import { store, subscribe } from '../store.ts'
+import { TracePanel, ContextPanel } from '../app/layout/ConvPanels.tsx'
 
 /** Format elapsed milliseconds into a human-readable duration label. */
 function formatRunDuration(ms: number): string {
@@ -57,9 +58,10 @@ function TurnStatus({ streamingStartTime }: {
 
 interface ChatAreaProps {
   activeSessionId: string | null
+  convTab?: string
 }
 
-export function ChatArea({ activeSessionId }: ChatAreaProps) {
+export function ChatArea({ activeSessionId, convTab = '对话' }: ChatAreaProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const [messages, setMessages] = useState<Message[]>([])
   const [isStreaming, setIsStreaming] = useState(false)
@@ -147,31 +149,39 @@ export function ChatArea({ activeSessionId }: ChatAreaProps) {
 
   return (
     <div className="dsh-chat-area">
-      {/* Message list */}
-      <div className="dsh-chat-messages" ref={scrollRef}>
-        {messages.map((msg: Message) => (
-          <MessageItem key={msg.id} message={msg} />
-        ))}
-        {isStreaming && (
-          <div className="dsh-message" style={{ paddingTop: 4 }}>
-            <TurnStatus streamingStartTime={streamingStartTime} />
+      {convTab === '轨迹' ? (
+        <TracePanel />
+      ) : convTab === '上下文' ? (
+        <ContextPanel />
+      ) : (
+        <>
+          {/* Message list */}
+          <div className="dsh-chat-messages" ref={scrollRef}>
+            {messages.map((msg: Message) => (
+              <MessageItem key={msg.id} message={msg} />
+            ))}
+            {isStreaming && (
+              <div className="dsh-message" style={{ paddingTop: 4 }}>
+                <TurnStatus streamingStartTime={streamingStartTime} />
+              </div>
+            )}
           </div>
-        )}
-      </div>
 
-      {/* Input */}
-      <div className="dsh-chat-input-area">
-        <ChatInput sessionId={activeSessionId} placeholder="给智能体发消息" />
-      </div>
+          {/* Input */}
+          <div className="dsh-chat-input-area">
+            <ChatInput sessionId={activeSessionId} placeholder="给智能体发消息" />
+          </div>
 
-      {/* Composer dock stats */}
-      <div className="dsh-composer-dock">
-        <span>1 轮 · 3 步</span><span className="dsh-dock-sep">|</span>
-        <span>LLM 4.2s · 工具调用 7m29s</span><span className="dsh-dock-sep">|</span>
-        <span>首 token 平均 0.7s · 169 tok/s</span><span className="dsh-dock-sep">|</span>
-        <span>缓存命中 67%</span><span className="dsh-dock-sep">|</span>
-        <span>输入 49K tok · 输出 337 tok</span>
-      </div>
+          {/* Composer dock stats */}
+          <div className="dsh-composer-dock">
+            <span>1 轮 · 3 步</span><span className="dsh-dock-sep">|</span>
+            <span>LLM 4.2s · 工具调用 7m29s</span><span className="dsh-dock-sep">|</span>
+            <span>首 token 平均 0.7s · 169 tok/s</span><span className="dsh-dock-sep">|</span>
+            <span>缓存命中 67%</span><span className="dsh-dock-sep">|</span>
+            <span>输入 49K tok · 输出 337 tok</span>
+          </div>
+        </>
+      )}
     </div>
   )
 }
