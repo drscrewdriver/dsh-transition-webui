@@ -1,200 +1,90 @@
-# portable-dsh-shell
+# dsh-transition-webui
 
-**可复用的 DeepSeek Harness 前端壳子** — 从 `deepseek-harness` 中提取的独立 Web 前端，可作为 npm 包或 git submodule 集成到任意项目中。
+**DeepSeek Harness 过渡版 Web UI** — 像素级复刻 `deepseek-harness` 的网页界面，作为技术展示 demo 与快速搭建自有 Agent 界面的脚手架。
 
-## 设计理念
+## 为什么需要它
 
-DSH 原版前端深度绑定 monorepo workspace：
-- 40+ `@deepseek-ai/dsh-client-*` 包通过 `workspace:^` 引用
-- 启动依赖 vendored Cordis 模块系统
-- `window.__DSH_BOOT__` 由 `dsh web` CLI 在服务端注入
+`deepseek-harness` 用户迁移到其他 Agent 体系时，往往因界面差异而产生认知成本。本项目对原版界面做**像素级复刻**，让用户在换到新体系后依然能「看到熟悉的界面、用熟悉的方式交互」，从而平滑过渡、减少学习负担。
 
-本项目的目标：**提取"基础前端 UI 壳子"，使其成为独立可移植的 git 项目**，支持：
+同时它剥离了 DSH 的 monorepo 依赖，是一个**可直接运行的独立 React 脚手架**——你可以基于它快速搭建自己的 Agent 界面。
 
-1. **独立构建** — `npm install && npm run build` 出 `dist/`
-2. **可配置入口** — 接受外部 boot manifest，不硬编码 DSH 后端
-3. **渐进式集成** — 可从极简聊天界面逐步扩展到完整 DSH 功能
+## 核心目标
+
+1. **像素级复刻** — 尽量还原 DSH 原版的布局、配色、交互细节（Sidebar、Chat、上下文/轨迹面板、主题 token 等）
+2. **降低迁移认知成本** — 迁移到其他 Agent 体系时，用户看到的 UI 与习惯保持一致
+3. **脚手架 demo** — 独立、可复用、易定制的 Agent 界面起点，用于快速搭建自有界面
+
+## 技术演示 (Tech Showcase)
+
+- **独立构建** — 脱离 monorepo，`npm install && npm run build` 即可产出 `dist/`
+- **像素级布局还原** — 侧边栏拖拽(`240–520px`)、会话/轨迹/上下文面板、底部面板多 Tab
+- **可配置入口** — 接受外部 boot manifest，不硬编码 DSH 后端
+- **工程化完备** — ESLint + TypeScript 严格检查 + Vitest 单元测试，见下方「质量保证」
 
 ## 架构
 
 ```
-portable-dsh-shell/
+dsh-transition-webui/
 ├── package.json          # 独立 npm 包定义
 ├── tsconfig.json         # TypeScript 配置
 ├── vite.config.ts        # Vite 构建配置
+├── vitest.config.ts      # Vitest 测试配置
+├── eslint.config.js      # ESLint flat config
 ├── index.html            # 入口 HTML
 ├── src/
 │   ├── main.tsx          # 应用入口
 │   ├── boot.tsx          # 简化版启动内核
 │   ├── app/
 │   │   ├── App.tsx       # 根组件
-│   │   └── layout/       # 布局组件
-│   ├── chat/             # 聊天 UI
-│   ├── components/       # 基础 UI 组件
-│   ├── styles/           # 全局样式 + 主题
+│   │   └── layout/       # 布局：Sidebar / DetailsPanel / PanePanels / TabbedPane …
+│   ├── chat/             # 聊天 UI：ChatArea / ChatInput / MessageItem
+│   ├── components/       # 基础 UI 组件：Button / Icons
+│   ├── styles/           # 全局样式 + 主题 token (components.css / global.css)
+│   ├── test/             # 测试 setup
 │   └── types/            # 类型定义
 └── dist/                 # 构建产物 (gitignored)
 ```
 
-### 核心解耦点
-
-| DSH 原版依赖 | Portable Shell 方案 |
-|---|---|
-| `workspace:^` monorepo 引用 | 标准 npm 依赖（react, react-dom） |
-| Cordis Loader 模块系统 | 简化 ES Module + `__DASH_PLUGINS__` 注册 |
-| `dsh web` CLI 注入 `__DSH_BOOT__` | 手动注入 `__DASH_BOOT__` 或 API 拉取 |
-| 50+ 包 workspace | 独立 npm 包，`dist/` 一键部署 |
-
 ## 快速开始
 
-### 作为独立项目运行
-
 ```bash
-# 克隆
-git clone <your-repo> portable-dsh-shell
-cd portable-dsh-shell
+git clone https://github.com/drscrewdriver/dsh-transition-webui.git
+cd dsh-transition-webui
 
-# 安装依赖并运行
 npm install
-npm run dev         # 开发服务器 (port 3080)
-npm run build       # 生产构建 → dist/
-npm run preview     # 预览构建产物
+npm run dev           # 开发服务器 (port 3081)
+npm run build         # 生产构建 → dist/
+npm run preview       # 预览构建产物
 ```
 
-### 作为 npm 包引用
+## 质量保证
 
 ```bash
-npm install your-org/dsh-shell
+npm run lint          # ESLint 检查
+npm run typecheck     # TypeScript 类型检查 (tsc --noEmit)
+npm run test          # Vitest 单元测试 (jsdom)
+npm run test:watch    # 监听模式
 ```
 
-在你的项目中：
+## 作为脚手架复用 / 对接后端
 
-```html
-<!-- index.html -->
-<!doctype html>
-<html>
-<head>
-  <script type="module" src="https://unpkg.com/dsh-shell@latest/dist/main.js"></script>
-</head>
-<body>
-  <div id="root"></div>
-  <script>
-    // 注入 boot manifest (替代 DSH 后端的 window.__DSH_BOOT__)
-    window.__DASH_BOOT__ = {
-      rev: "1.0.0",
-      entries: []  // 按需扩展插件列表
-    };
-  </script>
-</body>
-</html>
-```
-
-### 作为 git submodule
-
-```bash
-git submodule add https://github.com/your-org/portable-dsh-shell
-cd portable-dsh-shell && npm install && npm run build
-# 在你的项目中引用其 dist/ 产物
-```
-
-## Pull / 更新
-
-### 作为独立仓库（主仓库）
-
-```bash
-# 拉取最新代码
-git pull origin master
-
-# 或从 fork 拉取
-git pull <fork-remote> master
-```
-
-### 作为 submodule 集成
-
-```bash
-# 进入你的项目根目录
-cd your-project
-
-# 更新 submodule 到最新
-git submodule update --remote
-
-# 如果 submodule 指向 fork，先 fetch
-git fetch submodule-name
-git merge submodule-name/master
-
-# 然后提交合并
-git add portable-dsh-shell
-git commit -m "chore: update dsh-shell submodule"
-```
-
-### 作为 git subtree（替代 submodule）
-
-```bash
-# 添加 subtree
-git subtree add --prefix portable-dsh-shell https://github.com/your-org/portable-dsh-shell master --squash
-
-# 拉取更新
-git subtree pull --prefix portable-dsh-shell https://github.com/your-org/portable-dsh-shell master --squash
-
-# 推送更改回上游
-git subtree push --prefix portable-dsh-shell git@github.com:your-org/portable-dsh-shell.git master
-```
-
-### 作为 npm 包
-
-```bash
-npm update dsh-shell
-# 或锁定版本
-npm install dsh-shell@^1.0.0
-```
-
-## 从 DSH 原版迁移
-
-### 最小迁移路径
-
-```
-DSH 原版                    →   Portable Shell
-─────────────────────────       ─────────────────────────
-apps/web/src/main.ts          →   src/main.tsx (简化为 5 行)
-apps/web/src/boot.tsx (238行) →   src/boot.tsx (100行，无 Cordis)
-packages/client/ui-primitives →   src/components/Button.tsx + Icons.tsx
-packages/client/ui-conversation → src/chat/ChatArea.tsx + MessageItem.tsx
-packages/client/ui-theme      →   src/styles/global.css (直接复制 token)
-packages/client/ui-layout     →   src/app/layout/Sidebar.tsx
-```
-
-### 渐进式迁移步骤
-
-1. **复制主题 token** — 从 `ui-theme/src/styles/design-platform.css` 复制全部 `--dsw-*` 变量
-2. **复制布局** — 从 `ui-layout` / `ui-sidebar` 提取 Sidebar 组件
-3. **复制聊天** — 从 `ui-conversation` 提取 ChatArea / MessageItem
-4. **重写 boot** — 用 `src/boot.tsx` 替代 Cordis module system
-5. **对接后端** — 替换 `handleSend` 中的模拟响应为真实 API 调用
-
-## 对接后端 API
-
-当前 `App.tsx` 中 `handleSend` 是模拟响应。对接真实后端需要：
+当前 `App.tsx` 中 `handleSend` 为模拟响应。对接真实 Agent 后端，替换它即可：
 
 ```typescript
-// 在 src/app/App.tsx 中替换 handleSend
-
 async function handleSend(content: string) {
   // 1. 添加用户消息
-  const userMsg: ChatMessage = { /* ... */ }
-  
-  // 2. 调用后端 API (替换 DSH 的 WebSocket/HTTP 端点)
+  // 2. 调用你的 Agent 后端（WS / HTTP / SSE 均可）
   const response = await fetch('http://localhost:3080/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ content, sessionId: activeSessionId }),
+    body: JSON.stringify({ content }),
   })
-  
-  // 3. 处理流式响应
-  const reader = response.body.getReader()
-  // ... 逐 chunk 渲染
+  // 3. 逐 chunk 流式渲染
 }
 ```
 
+可用启动参数 / boot manifest（`window.__DASH_BOOT__`）注入配置，替换 DSH 后端的注入逻辑。
+
 ## License
 
-MIT (同 deepseek-harness)
+MIT（同 deepseek-harness）

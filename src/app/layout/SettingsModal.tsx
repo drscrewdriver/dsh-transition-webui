@@ -19,11 +19,13 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
   const settings = store.settings
 
   useEffect(() => {
-    // Initialize dark mode attribute
+    // Keep dark mode attribute in sync with settings
     if (settings.darkMode) {
       document.body.setAttribute('data-ds-dark-theme', '')
+    } else {
+      document.body.removeAttribute('data-ds-dark-theme')
     }
-  }, [])
+  }, [settings.darkMode])
 
   function handleToggleDarkMode() {
     store.updateSetting('darkMode', !settings.darkMode)

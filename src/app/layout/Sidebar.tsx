@@ -132,7 +132,11 @@ export function Sidebar({ onOpenSettings }: SidebarProps) {
       if (!rect) return
       const inside = e.clientX >= rect.left && e.clientX < rect.right &&
                      e.clientY >= rect.top && e.clientY < rect.bottom
-      inside ? cancelLinger() : armLinger()
+      if (inside) {
+        cancelLinger()
+      } else {
+        armLinger()
+      }
     }
     document.addEventListener('pointermove', onMove)
     return () => { document.removeEventListener('pointermove', onMove); cancelLinger() }

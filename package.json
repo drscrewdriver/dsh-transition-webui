@@ -1,12 +1,12 @@
 {
-  "name": "dsh-shell",
+  "name": "dsh-transition-webui",
   "version": "1.0.0",
-  "description": "Portable DeepSeek Harness frontend shell — standalone React web UI extracted from deepseek-harness",
+  "description": "DeepSeek Harness 过渡版 Web UI — 像素级复刻原版界面，降低用户迁移到其他 agent 体系的认知成本，并可作为快速搭建自有 agent 界面的脚手架 demo",
   "type": "module",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/your-org/portable-dsh-shell.git"
+    "url": "https://github.com/drscrewdriver/dsh-transition-webui.git"
   },
   "files": [
     "dist",
@@ -23,18 +23,30 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "lint": "eslint src --ext ts,tsx",
-    "typecheck": "tsc --noEmit"
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "react": "^18.2.0",
     "react-dom": "^18.2.0"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.6",
     "@types/react": "~18.3.1",
     "@types/react-dom": "~18.3.0",
     "@vitejs/plugin-react": "^4.0.0",
+    "eslint": "^10.9.1",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "global-jsdom": "^29.0.0",
+    "jsdom": "^29.1.1",
     "typescript": "^5.4.0",
-    "vite": "^6.0.0"
+    "typescript-eslint": "^8.68.0",
+    "vite": "^6.0.0",
+    "vitest": "^4.1.11"
   }
 }

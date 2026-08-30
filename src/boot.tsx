@@ -17,7 +17,7 @@ import type { BootManifest, BootEntry } from './types/boot.ts'
 import { AppShell } from './app/App.tsx'
 
 /** Plugin registration map: id → exports */
-let pluginRegistry = new Map<string, Record<string, unknown>>()
+const pluginRegistry = new Map<string, Record<string, unknown>>()
 
 interface DashBootWindow {
   __DASH_BOOT__?: BootManifest | Record<string, unknown>

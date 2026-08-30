@@ -1,8 +1,8 @@
-# portable-dsh-shell 开发进度记录
+# dsh-transition-webui 开发进度记录
 
 ## 项目概述
 
-从 deepseek-harness 中提取的独立 Web 前端壳子，目标是作为可移植的 npm 包或 git submodule 集成到任意项目中。
+像素级复刻 DeepSeek Harness 网页界面的独立脚手架，用于承接 deepseek-harness 用户迁移到其他 Agent 体系（降低认知成本），并可作为快速搭建自有 Agent 界面的技术展示 demo。
 
 ---
 
@@ -230,7 +230,7 @@ src/
 ## 运行命令
 
 ```bash
-# 开发（portable-dsh-shell）
+# 开发（dsh-transition-webui）
 npm install
 npm run dev          # http://localhost:3081
 
