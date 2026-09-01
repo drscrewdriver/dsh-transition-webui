@@ -11,10 +11,13 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Standalone boot kernel `boot.tsx` (`window.__DASH_BOOT__` / `__DASH_PLUGINS__`), decoupled from the DSH monorepo
 - Unit tests: Vitest + Testing Library (jsdom); first component tests cover `Button`
 - ESLint flat config + strict TypeScript type checks
+- Adaptive, draggable conversation content width: `ConversationWidthHandles` + `conversationWidth.ts` — a centered, resizable transcript column with the width preference persisted to `localStorage` and symmetric `col-resize` handles on both sides (mirrors dsh v0.1.2-alpha.3 `ui-conversation` ConversationRoot + WidthHandle)
+- Fish logo and a `预览版` (preview) badge in the hero area; the collapsed sidebar rail now renders an SVG logo instead of the `dsh` text
 
 ### Changed
 
 - Renamed from `portable-dsh-shell` to `dsh-transition-webui`
+- Composer toolbar: re-enabled the command button; the send button's tooltip/label now reads `发送消息`
 
 ### Fixed
 

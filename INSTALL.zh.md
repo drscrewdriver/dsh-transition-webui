@@ -7,6 +7,7 @@
 - [日本語インストールガイド](./INSTALL.ja.md)
 - [한국어 설치 안내](./INSTALL.ko.md)
 - [Changelog](./CHANGELOG.md)
+- [中文 changelog](./CHANGELOG.zh.md)
 - [日本語 changelog](./CHANGELOG.ja.md)
 - [한국어 changelog](./CHANGELOG.ko.md)
 
