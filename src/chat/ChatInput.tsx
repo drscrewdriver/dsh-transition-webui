@@ -99,7 +99,7 @@ export function ChatInput({ sessionId, placeholder }: ChatInputProps) {
         />
         <div className="dsh-composer-row">
           <div className="dsh-composer-tools">
-            <button className="dsh-composer-add" type="button" disabled title="命令" aria-label="命令">
+            <button className="dsh-composer-add" type="button" title="命令" aria-label="命令">
               <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
                 <path d="M8.64453 1.5V7.34961H14.5V8.65039H8.64453V14.5H7.34473V8.65039H1.5V7.34961H7.34473V1.5H8.64453Z" fill="currentColor"/>
               </svg>
@@ -145,8 +145,8 @@ export function ChatInput({ sessionId, placeholder }: ChatInputProps) {
                 onClick={doSend}
                 type="button"
                 disabled={!hasContent}
-                title="发送"
-                aria-label="发送"
+                title="发送消息"
+                aria-label="发送消息"
               >
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                   <path d="M8 13V3M4 7l4-4 4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
