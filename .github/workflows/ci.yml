@@ -1,0 +1,31 @@
+# CI baseline for dsh-transition-webui.
+# Generated 2026-11-05. Chain: install -> typecheck -> lint -> test -> build.
+# Rationale: this repo is an owned DSH plugin and previously had no workflow;
+# publish.yml is intentionally NOT included (npm secret is not uploaded to
+# GitHub Actions; releases stay manual until Trusted Publishing is configured).
+
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request: {}
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
