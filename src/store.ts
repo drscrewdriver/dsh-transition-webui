@@ -228,13 +228,16 @@ const actions: AppState = {
     const s = { ...(state.settings ?? defaultSettings) }
     s[key] = value
     state.settings = s
-    // Apply theme change immediately
+    // Apply theme change immediately.
+    // colorScheme 必须一起改：body 属性只驱动 CSS 变量，原生控件（select 弹层、滚动条、
+    // 输入框光标）认的是 color-scheme。只切属性的话，浅色主题下这些还是深的。
     if (key === 'darkMode') {
       if (value) {
         document.body.setAttribute('data-ds-dark-theme', '')
       } else {
         document.body.removeAttribute('data-ds-dark-theme')
       }
+      document.documentElement.style.colorScheme = value ? 'dark' : 'light'
     }
     notify()
   },

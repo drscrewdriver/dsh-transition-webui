@@ -2,6 +2,38 @@
 
 本プロジェクトの変更履歴。[Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に従います。
 
+## [1.0.1] - 2026-12-12
+
+### 修正
+
+- **ライトテーマでネイティブコントロールが暗いままだった問題。** テーマ切替は
+  `document.body[data-ds-dark-theme]`（CSS 変数を駆動）だけを切り替え、
+  `document.documentElement.style.colorScheme` はインラインの `html { color-scheme: dark }` と
+  一度きりの `useLayoutEffect` で `dark` に固定されていました。結果、ライトモードでは背景は
+  明るくなるのに `<select>` のポップアップ・スクロールバー・キャレットは暗いままでした。
+  `store.updateSetting('darkMode', …)` が文書要素の `colorScheme` も設定するようになり、
+  再マウントもリロードもなしに即座に追従します。
+- `index.html` の `<meta name="color-scheme">` を `light dark` に変更（従来 `dark`）。
+  ブラウザ自身の UI が暗色に固定されなくなります。インラインの `html { color-scheme: dark }`
+  は初回描画の既定値として残し、`darkMode: true` と一致させています。
+- `App.tsx`: `colorScheme` を `dark` に固定していた `useLayoutEffect` を削除。初期値は
+  「Apply initial theme」エフェクト内で `store.settings.darkMode` から設定します（切替と
+  同じ単一の真実）。
+
+### 追加
+
+- `src/app/theme-color-scheme.test.tsx` — 切替が実際に
+  `documentElement.style.colorScheme`（および実在する `<select>` の計算値）を `light`/`dark`
+  間で動かすことを、再マウントなしで検証します。store の該当行を削除すると 4 例すべて赤に
+  なります。
+
+### 修正（既存・無関係）
+
+- `src/chat/MessageItem.tsx`: コピー通知タイマーの ref が
+  `ReturnType<typeof setTimeout>` 型で、`@types/node` があると `NodeJS.Timeout` に解決される
+  一方 `window.setTimeout` は `number` を返すため、クリーンチェックアウトで
+  `npm run typecheck` が失敗していました。`number | null` に修正。
+
 ## [Unreleased]
 
 ### Added

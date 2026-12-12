@@ -2,6 +2,38 @@
 
 이 프로젝트의 변경 이력입니다.[Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)을 따릅니다.
 
+## [1.0.1] - 2026-12-12
+
+### 수정
+
+- **라이트 테마에서 네이티브 컨트롤이 계속 어둡게 남던 문제.** 테마 토글은
+  `document.body[data-ds-dark-theme]`(CSS 변수를 구동)만 전환했고,
+  `document.documentElement.style.colorScheme` 은 인라인 `html { color-scheme: dark }` 와
+  일회성 `useLayoutEffect` 로 `dark` 에 고정되어 있었습니다. 그 결과 라이트 모드에서 배경은
+  밝아지는데 `<select>` 팝업·스크롤바·캐럿은 어두운 채로 남았습니다.
+  이제 `store.updateSetting('darkMode', …)` 가 문서 요소의 `colorScheme` 도 함께 설정하므로,
+  재마운트나 새로고침 없이 즉시 따라갑니다.
+- `index.html` 의 `<meta name="color-scheme">` 를 `light dark` 로 변경(기존 `dark`).
+  브라우저 자체 UI 가 어둡게 강제되지 않습니다. 인라인 `html { color-scheme: dark }` 는
+  첫 페인트 기본값으로 유지하며 `darkMode: true` 와 일치시킵니다.
+- `App.tsx`: `colorScheme` 을 `dark` 로 고정하던 `useLayoutEffect` 를 삭제했습니다. 초기값은
+  "Apply initial theme" 이펙트에서 `store.settings.darkMode` 로부터 설정합니다(토글과 동일한
+  단일 진실).
+
+### 추가
+
+- `src/app/theme-color-scheme.test.tsx` — 토글이 실제로
+  `documentElement.style.colorScheme`(및 실제 `<select>` 의 계산값)을 `light`/`dark` 사이에서
+  움직이는지, 재마운트 없이 검증합니다. store 의 해당 줄을 삭제하면 4개 케이스가 모두
+  빨간색이 됩니다.
+
+### 수정(기존·무관)
+
+- `src/chat/MessageItem.tsx`: 복사 알림 타이머 ref 가
+  `ReturnType<typeof setTimeout>` 타입이라 `@types/node` 가 있으면 `NodeJS.Timeout` 으로
+  해석되는 반면 `window.setTimeout` 은 `number` 를 반환하므로, 클린 체크아웃에서
+  `npm run typecheck` 가 실패했습니다. `number | null` 로 수정.
+
 ## [Unreleased]
 
 ### Added

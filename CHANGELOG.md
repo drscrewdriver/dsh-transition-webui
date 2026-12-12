@@ -2,6 +2,37 @@
 
 All notable changes to this project. Follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.0.1] - 2026-12-12
+
+### Fixed
+
+- **Native controls no longer stay dark in the light theme.** The theme toggle only flipped
+  `document.body[data-ds-dark-theme]` (which drives the CSS variables), while
+  `document.documentElement.style.colorScheme` was pinned to `dark` by the inline
+  `html { color-scheme: dark }` and a one-shot `useLayoutEffect`. Result: in light mode the
+  page turned light but `<select>` popups, scrollbars and the text caret stayed dark.
+  `store.updateSetting('darkMode', …)` now sets `colorScheme` on the document element too, so
+  the native-control surface follows the switch immediately — no remount, no reload.
+- `index.html`'s `<meta name="color-scheme">` is now `light dark` (was `dark`), so the browser's
+  own UI is no longer forced dark. The inline `html { color-scheme: dark }` is kept as the
+  first-paint default, matching `darkMode: true`.
+- `App.tsx`: the `useLayoutEffect` that pinned `colorScheme` to `dark` is gone; the initial value
+  is applied in the "Apply initial theme" effect from `store.settings.darkMode`, the same source
+  of truth the toggle writes to.
+
+### Added
+
+- `src/app/theme-color-scheme.test.tsx` — asserts the toggle really moves
+  `documentElement.style.colorScheme` (and the computed value of a live `<select>`) between
+  `light` and `dark` without a remount. Removing the store line turns all four cases red.
+
+### Fixed (unrelated, pre-existing)
+
+- `src/chat/MessageItem.tsx`: the copy-feedback timer ref was typed
+  `ReturnType<typeof setTimeout>`, which resolves to `NodeJS.Timeout` once `@types/node` is
+  present, while `window.setTimeout` returns `number` — `npm run typecheck` failed on a clean
+  checkout. Typed as `number | null`.
+
 ## [Unreleased]
 
 ### Added

@@ -20,7 +20,10 @@ export function MessageItem({ message }: MessageItemProps) {
   const isAssistant = message.role === 'assistant'
   const [expandedTools, setExpandedTools] = useState<Set<string>>(new Set())
   const [copied, setCopied] = useState(false)
-  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // 计时器句柄：浏览器里 window.setTimeout 返回 number（Node 的 global setTimeout 才是
+  // Timeout 对象）。本仓 devDeps 里带 @types/node，ReturnType<typeof setTimeout> 会解析成
+  // NodeJS.Timeout，与 window.setTimeout 的 number 对不上 —— 显式标 number 最稳。
+  const copyTimer = useRef<number | null>(null)
   const copyEpoch = useRef(0)
 
   function toggleTool(toolId: string) {

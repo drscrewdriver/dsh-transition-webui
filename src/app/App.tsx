@@ -4,7 +4,7 @@
  * + panel toggles, resizable details column, and a bottom tabbed panel.
  */
 
-import { useLayoutEffect, useEffect, useState, useRef, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useState, useRef, type PointerEvent as ReactPointerEvent } from 'react'
 import { store, subscribe } from '../store.ts'
 import { Sidebar } from './layout/Sidebar.tsx'
 import { DetailsPanel } from './layout/DetailsPanel.tsx'
@@ -21,10 +21,6 @@ const DEFAULT_BOTTOM_TABS: PanelTab[] = [
 ]
 
 export function AppShell() {
-  // Ensure colorScheme is dark before first paint (FOUC prevention)
-  useLayoutEffect(() => {
-    document.documentElement.style.colorScheme = 'dark'
-  }, [])
   const [activeSessionId, setActiveSessionId] = useState(store.activeSessionId)
   const [settingsOpen, setSettingsOpen] = useState(store.settingsOpen)
   const [detailsOpen, setDetailsOpen] = useState(true)
@@ -41,11 +37,14 @@ export function AppShell() {
     return unsub
   }, [])
 
-  /* Apply initial theme */
+  /* Apply initial theme (body attribute + colorScheme from the same source of truth) */
   useEffect(() => {
     if (store.settings.darkMode) {
       document.body.setAttribute('data-ds-dark-theme', '')
     }
+    // 首帧的深色兜底由 index.html 的内联 html{color-scheme:dark} 提供；
+    // 这里把它对齐到 store 的真实值，之后由 store.updateSetting 单点维护。
+    document.documentElement.style.colorScheme = store.settings.darkMode ? 'dark' : 'light'
   }, [])
 
   function handleOpenSettings() {
