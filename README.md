@@ -13,6 +13,8 @@
 
 # dsh-transition-webui
 
+> **本仓不是 DSH 宿主插件**：无 `dsh.plugin.json`、不声明 `engines.dsh`，是独立 Vite web 应用（`server` 自起 3081，React 由本应用自带并打成 vendor chunk），因此不存在与宿主 React 19 双实例的问题。
+
 **DeepSeek Harness transition Web UI** — a pixel-perfect replica of the `deepseek-harness` web interface, serving as a tech-showcase demo and a scaffold for rapidly building your own Agent UI.
 
 ## Why this project
