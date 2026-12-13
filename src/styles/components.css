@@ -608,6 +608,83 @@ input, textarea { font-family: inherit; font-size: inherit; }
   gap: 16px;
 }
 
+/* ── Conversation content width (dsh v0.1.2-alpha.3 WidthHandle) ──
+   Body band that owns the content-width axis and positions the two symmetric
+   col-resize strips. The column's live width is published here by
+   ConversationWidthHandles as --dsh-conversation-column-width, and a dragged
+   preference as --dsh-chat-user-width. */
+.dsh-chat-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  --dsh-chat-content-width: var(
+    --dsh-chat-user-width,
+    clamp(680px, calc(var(--dsh-conversation-column-width, 0px) * 0.64), 920px)
+  );
+}
+
+/* Transcript column rides the shared content width (centered by .dsh-message
+   margin: 0 auto). */
+
+/* Width handles: 40px col-resize strips beside the transcript, absolute in
+   the .dsh-chat-body band (NOT the scrollport — a strip there would extend
+   the scrollable range). Inner edge sits 24px outside the content column; the
+   strip extends 40px outward from there, clamped to keep a 24px safe zone
+   against the column edges. On narrow columns the computed width goes
+   negative and resolves to zero — no mispositioned hit area. Left & right are
+   mirror handles (data-side drives placement). */
+.dsh-width-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 8;
+  width: min(
+    40px,
+    calc((100% - var(--dsh-chat-content-width)) / 2 - 24px - 24px)
+  );
+  cursor: col-resize;
+}
+
+.dsh-width-handle[data-side='left'] {
+  right: calc(50% + var(--dsh-chat-content-width) / 2 + 24px);
+}
+
+.dsh-width-handle[data-side='right'] {
+  left: calc(50% + var(--dsh-chat-content-width) / 2 + 24px);
+}
+
+/* Glow: a short 3px bar riding the pointer's Y (published by pointermove as
+   --dsh-width-handle-pointer-y), inset 16px outward from the strip's inner
+   edge — a solid core centered on the pointer, fading over 52px each side.
+   Before the first move the fallback centers it at 50%. */
+.dsh-width-handle::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to bottom,
+    transparent calc(var(--dsh-width-handle-pointer-y, 50%) - 52px),
+    var(--dsw-alias-scrollbar-hover-l1) calc(var(--dsh-width-handle-pointer-y, 50%) - 12px),
+    var(--dsw-alias-scrollbar-hover-l1) calc(var(--dsh-width-handle-pointer-y, 50%) + 12px),
+    transparent calc(var(--dsh-width-handle-pointer-y, 50%) + 52px)
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dsh-width-handle[data-side='left']::after { right: 16px; }
+.dsh-width-handle[data-side='right']::after { left: 16px; }
+
+.dsh-width-handle:hover::after,
+.dsh-width-handle[data-dragging]::after {
+  opacity: 1;
+}
+
 /* ── Empty state ── */
 
 .dsh-chat-empty {
@@ -882,7 +959,9 @@ input, textarea { font-family: inherit; font-size: inherit; }
 .dsh-message {
   display: flex;
   flex-direction: column;
-  max-width: 748px;
+  /* The centered transcript column is the shared content-width axis; the
+     fallback matches the previous fixed width when the axis isn't active. */
+  max-width: var(--dsh-chat-content-width, 748px);
   width: 100%;
   margin: 0 auto;
   padding: 0;
