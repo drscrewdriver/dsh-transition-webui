@@ -1,6 +1,6 @@
 {
   "name": "dsh-transition-webui",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "DeepSeek Harness 过渡版 Web UI — 像素级复刻原版界面，降低用户迁移到其他 agent 体系的认知成本，并可作为快速搭建自有 agent 界面的脚手架 demo",
   "type": "module",
   "license": "MIT",

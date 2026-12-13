@@ -2,6 +2,13 @@
 
 All notable changes to this project. Follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 1.1.1 (2026-12-13)
+
+**README 明确本仓不是 DSH 宿主插件，声明面不动。**
+
+- 本仓是自带 React 并打 vendor chunk 的独立 Vite 应用（无 dsh.plugin.json、不声明 engines.dsh），不会被宿主装载，不存在双实例问题。
+- README 首节补注记，避免被当作插件安装。
+
 ## [1.0.1] - 2026-12-12
 
 ### Fixed
